@@ -18,6 +18,7 @@ const SRC = path.join(ROOT, 'countries');
 const SITE = 'https://tvlogos.austheim.app';
 const GA_ID = 'G-VLR5C227EK';
 const REQUEST_FORM = 'https://forms.gle/BVjAKFXwSCuWhpYi7';
+const TURNSTILE_SITEKEY = '0x4AAAAAAHE7Iva01yWtLJgq';
 const IMAGE_EXT = /\.(png|jpe?g|webp|svg|gif)$/i;
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -223,7 +224,7 @@ ${extraHead}
       <input type="search" name="q" placeholder="Search ${total.toLocaleString('en')} logos" aria-label="Search logos" autocomplete="off" spellcheck="false">
       <kbd>/</kbd>
     </form>
-    <nav class="top-nav"><a href="/#countries">Countries</a><a href="${REQUEST_FORM}" rel="noopener">Request a logo</a></nav>
+    <nav class="top-nav"><a href="/#countries">Countries</a><a href="/submit/">Submit a logo</a><a href="${REQUEST_FORM}" rel="noopener">Request a logo</a></nav>
   </div>
 </header>
 <main class="wrap">
@@ -420,6 +421,43 @@ textPage('terms', 'Terms & takedowns', 'Terms of use for TV Logos and how rights
 <p>Logos and links are provided as they are. Files can be replaced, renamed or removed, for example after a rebrand. We are not liable for damage arising from use of the site or the logos.</p>
 <h2>Takedown requests</h2>
 <p>If you own a logo shown here and want it removed or replaced, send the logo's address and your relationship to the brand through the <a href="${REQUEST_FORM}" rel="noopener">contact form</a>. Legitimate requests are handled promptly, normally within a few days.</p>`);
+
+{
+  const opts = [...folders.keys()].sort((a, b) => folderName(a).localeCompare(folderName(b))).map(f => `<option value="${esc(f)}">${esc(folderName(f))}</option>`).join('');
+  write('submit/index.html', page({
+    title: 'Submit a logo – TV Logos',
+    description: 'Send in a TV channel logo for the collection. Every submission is reviewed before it is published.',
+    canonical: '/submit/',
+    extraHead: '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>',
+    body: `<article class="prose">
+<h1>Submit a logo</h1>
+<p class="lede">Have a logo that's missing or out of date? Send it in. Every submission is checked by hand before it goes on the site, usually within a few days.</p>
+<ul class="small">
+<li>PNG with a transparent background, at least 256 px wide (512 px is ideal), up to 2 MB.</li>
+<li>The logo should look right on a dark background.</li>
+<li>Only official channel logos. Don't send logos you made up or artwork that isn't a channel logo.</li>
+</ul>
+<form class="submit-form" data-submit novalidate>
+  <label class="lbl" for="s-name">Channel name</label>
+  <input id="s-name" name="name" required maxlength="100" placeholder="e.g. TV 2 Sport 1">
+  <label class="lbl" for="s-folder">Country</label>
+  <select id="s-folder" name="folder" required><option value="">Choose…</option>${opts}</select>
+  <label class="lbl" for="s-file">Logo file (PNG)</label>
+  <input id="s-file" name="file" type="file" accept="image/png" required>
+  <div class="s-preview" hidden><img alt="Preview of your logo"></div>
+  <label class="lbl" for="s-note">Note (optional)</label>
+  <textarea id="s-note" name="note" maxlength="1000" rows="3" placeholder="Replaces an old logo? Anything else we should know?"></textarea>
+  <label class="lbl" for="s-contact">Your email (optional, only used if we have a question)</label>
+  <input id="s-contact" name="contact" type="email" maxlength="200">
+  <div class="cf-turnstile" data-sitekey="${TURNSTILE_SITEKEY}" data-theme="auto"></div>
+  <p class="small">By submitting you confirm the file is an official channel logo and that it may be published here under the <a href="/terms/">terms</a>.</p>
+  <button type="submit" class="btn">Send for review</button>
+  <p class="s-msg" role="status" aria-live="polite"></p>
+</form>
+</article>`,
+  }));
+  sitemap.push({ loc: '/submit/', pri: '0.4' });
+}
 
 write('404.html', page({ title: 'Page not found – TV Logos', description: 'This page does not exist.', canonical: '/404', robots: 'noindex', body: `<section class="hero"><h1>Page not found</h1><p class="lede">That page doesn't exist, or the logo was renamed. Try searching:</p><form class="big-search" action="/" method="get" role="search"><input type="search" name="q" placeholder="Channel name" aria-label="Search logos" autocomplete="off"></form></section>` }));
 

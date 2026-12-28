@@ -219,6 +219,38 @@
     });
   }
 
+
+  // ------------------------------------------------------------- submit form
+  var sf = document.querySelector('[data-submit]');
+  if (sf) {
+    var msg = sf.querySelector('.s-msg'), fileIn = sf.querySelector('input[type=file]'), pv = sf.querySelector('.s-preview');
+    var say = function (t, ok) { msg.textContent = t; msg.className = 's-msg ' + (ok ? 'ok' : 'bad'); };
+    fileIn.addEventListener('change', function () {
+      var f = fileIn.files[0];
+      if (!f) { pv.hidden = true; return; }
+      pv.querySelector('img').src = URL.createObjectURL(f); pv.hidden = false;
+      if (f.size > 2 * 1024 * 1024) say('That file is larger than 2 MB.', false); else msg.textContent = '';
+    });
+    sf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!sf.elements.name.value.trim()) return say('Enter the channel name.', false);
+      if (!sf.elements.folder.value) return say('Choose a country.', false);
+      if (!fileIn.files[0]) return say('Choose a PNG file.', false);
+      var btn = sf.querySelector('button[type=submit]');
+      btn.disabled = true; say('Sending…', true);
+      fetch('/api/submit', { method: 'POST', body: new FormData(sf) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (x) {
+          if (x.ok) {
+            say('Thanks! Your logo is waiting for review.', true);
+            track('submit_logo', { logo_country: sf.elements.folder.value });
+            sf.reset(); pv.hidden = true;
+          } else say(x.d.error || 'Something went wrong. Please try again.', false);
+        }, function () { say('Could not reach the server. Please try again.', false); })
+        .then(function () { btn.disabled = false; if (window.turnstile) window.turnstile.reset(); });
+    });
+  }
+
   // ------------------------------------------------------------- "/" jumps to search
   document.addEventListener('keydown', function (e) {
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;

@@ -113,3 +113,14 @@ pre{ background:var(--panel); border:1px solid var(--line); border-radius:var(--
 .consent .row{ display:flex; gap:8px; justify-content:flex-end; }
 .consent button{ height:34px; padding:0 14px; }
 @media (prefers-reduced-motion:reduce){ .toast{ transition:none; } }
+
+/* submit form */
+.submit-form{ display:flex; flex-direction:column; max-width:520px; margin-top:18px; }
+.submit-form input, .submit-form select, .submit-form textarea{ width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); color:var(--fg); font:inherit; margin-bottom:14px; }
+.submit-form input, .submit-form select{ height:40px; }
+.submit-form .btn{ align-self:flex-start; margin-top:6px; }
+.submit-form .cf-turnstile{ margin:4px 0 10px; min-height:65px; }
+.s-preview{ display:flex; align-items:center; justify-content:center; height:140px; background:#16181c; border-radius:var(--radius); margin:-4px 0 14px; padding:12px; }
+.s-preview img{ max-width:100%; max-height:110px; }
+.s-msg{ margin-top:12px; }
+.s-msg.ok{ color:#14874b; } .s-msg.bad{ color:#c0392b; }
