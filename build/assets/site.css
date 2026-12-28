@@ -124,3 +124,6 @@ pre{ background:var(--panel); border:1px solid var(--line); border-radius:var(--
 .s-preview img{ max-width:100%; max-height:110px; }
 .s-msg{ margin-top:12px; }
 .s-msg.ok{ color:#14874b; } .s-msg.bad{ color:#c0392b; }
+
+[hidden]{ display:none !important; }
+.prose{ padding-top:24px; }
