@@ -44,8 +44,9 @@ function slugify(s) {
 const PLACE_NAMES = {
   'united-states': 'United States', 'united-kingdom': 'United Kingdom', 'us-local': 'US local stations',
   'united-arab-emirates': 'United Arab Emirates', 'hong-kong': 'Hong Kong', 'new-zealand': 'New Zealand',
-  'south-africa': 'South Africa', 'costa-rica': 'Costa Rica', 'world-africa': 'Africa', 'world-asia': 'Asia',
-  'world-europe': 'Europe', 'world-latin-america': 'Latin America', 'world-middle-east': 'Middle East',
+  'south-africa': 'South Africa', 'costa-rica': 'Costa Rica', 'world-africa': 'Pan-African channels', 'world-asia': 'Pan-Asian channels',
+  'world-europe': 'Pan-European channels', 'world-latin-america': 'Latin America (regional)', 'world-middle-east': 'Middle East (regional)',
+  'world': 'Streaming (FAST)', 'pluto': 'Pluto TV', 'beinsports': 'beIN Sports', 'bein-sports': 'beIN Sports', 'arena-sport': 'Arena Sport',
   'vod': 'Streaming & VOD', '24-7': '24/7 channels', 'misc': 'Miscellaneous',
 };
 const placeName = slug => PLACE_NAMES[slug] || slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
@@ -188,13 +189,38 @@ const total = allLogos.length;
 const topFolders = [...new Set([...folders.keys()].map(f => f.split('/')[0]))].sort((a, b) => placeName(a).localeCompare(placeName(b)));
 const countIn = prefix => allLogos.filter(l => l.folder === prefix || l.folder.startsWith(prefix + '/')).length;
 const childrenOf = prefix => [...new Set([...folders.keys()].filter(f => f.startsWith(prefix + '/')).map(f => f.split('/').slice(0, prefix.split('/').length + 1).join('/')))].sort();
-const countryCount = topFolders.length;
 
 const logoUrl = l => `/logo/${urlPath(l.folder)}/${encodeURIComponent(l.slug)}/`;
 const folderUrl = f => `/country/${urlPath(f)}/`;
 const imgSrc = l => urlPath(l.hasThumb ? l.thumb : l.path);
 
 console.log(`${total} logos in ${folders.size} folders`);
+
+// ---------------------------------------------------------------- continents
+// Website grouping only; the folders on disk (and every logo URL) stay as they are.
+const CONTINENTS = [
+  ['europe', 'Europe', 'albania austria azerbaijan belgium bulgaria croatia czech-republic france germany greece hungary ireland italy lithuania luxembourg malta netherlands nordic/denmark nordic/finland nordic/iceland nordic nordic/norway nordic/sweden poland portugal romania russia serbia slovakia slovenia spain switzerland turkey ukraine united-kingdom world-europe'],
+  ['asia', 'Asia', 'hong-kong india indonesia malaysia philippines singapore thailand world-asia'],
+  ['middle-east', 'Middle East', 'israel lebanon united-arab-emirates world-middle-east'],
+  ['africa', 'Africa', 'south-africa world-africa'],
+  ['americas', 'Americas', 'argentina brazil canada caribbean chile costa-rica mexico united-states world-latin-america'],
+  ['oceania', 'Oceania', 'australia new-zealand'],
+  ['international', 'International', 'international world'],
+];
+const unitContinent = {};
+for (const [slug, , units] of CONTINENTS) for (const u of units.split(' ')) unitContinent[u] = slug;
+const continentName = Object.fromEntries(CONTINENTS.map(([s, n]) => [s, n]));
+// A "unit" is what the directory lists: a top folder, or a Nordic country.
+const unitOf = folder => { const p = folder.split('/'); return p[0] === 'nordic' && p[1] ? `nordic/${p[1]}` : p[0]; };
+const continentOf = folder => unitContinent[unitOf(folder)] || 'international';
+const isRegional = u => /^world/.test(u) || u === 'international' || u === 'caribbean' || u === 'nordic';
+const unitLogos = u => allLogos.filter(l => unitOf(l.folder) === u);
+const unitCount = u => unitLogos(u).length;
+const unitLabel = u => u === 'nordic' ? 'Nordic (regional)' : placeName(u.split('/').pop());
+const allUnits = [...new Set(allLogos.map(l => unitOf(l.folder)))];
+const unitsIn = c => allUnits.filter(u => continentOf(u) === c).sort((a, b) => (isRegional(b) - isRegional(a)) || unitLabel(a).localeCompare(unitLabel(b)));
+const regionUrl = c => `/region/${c}/`;
+const countryCount = allUnits.filter(u => !isRegional(u)).length;
 
 // ---------------------------------------------------------------- assets
 
@@ -210,7 +236,7 @@ write(jsFile, js);
 const folderList = [...folders.keys()];
 const fIndex = new Map(folderList.map((f, i) => [f, i]));
 const searchIndex = JSON.stringify({
-  f: folderList.map(f => [f, folderName(f)]),
+  f: folderList.map(f => [f, folderName(f), continentName[continentOf(f)]]),
   l: allLogos.map(l => l.keywords ? [l.name, fIndex.get(l.folder), l.file, l.slug, l.hasThumb ? 1 : 0, l.keywords] : [l.name, fIndex.get(l.folder), l.file, l.slug, l.hasThumb ? 1 : 0]),
 });
 const searchFile = `/assets/search.${hash(searchIndex)}.json`;
@@ -288,15 +314,23 @@ const crumbsLd = items => ({ '@context': 'https://schema.org', '@type': 'Breadcr
 
 function folderCrumbs(folder) {
   const parts = folder.split('/');
-  return [{ name: 'Home', href: '/' }, ...parts.map((_, i) => ({ name: placeName(parts[i]), href: folderUrl(parts.slice(0, i + 1).join('/')) }))];
+  const c = continentOf(folder);
+  const steps = parts.map((_, i) => ({ name: placeName(parts[i]), href: folderUrl(parts.slice(0, i + 1).join('/')) })).filter((s, i) => !(i === 0 && parts[0] === 'nordic' && parts.length > 1));
+  return [{ name: 'Home', href: '/' }, ...(folder === 'nordic' ? [] : [{ name: continentName[c], href: regionUrl(c) }]), ...steps];
 }
+
 
 const sitemap = [];
 
 // ---------------------------------------------------------------- home
 
 {
-  const dir = topFolders.map(f => `<li><a href="${folderUrl(f)}">${esc(placeName(f))}</a><span>${countIn(f).toLocaleString('en')}</span></li>`).join('');
+  const dir = CONTINENTS.map(([c, name]) => {
+    const units = unitsIn(c);
+    if (!units.length) return '';
+    const n = units.reduce((s, u) => s + unitCount(u), 0);
+    return `<div class="dir-group"><h3><a href="${regionUrl(c)}">${esc(name)}</a> <span>${n.toLocaleString('en')}</span></h3><ul class="dir-list">${units.map(u => `<li><a href="${folderUrl(u)}">${esc(unitLabel(u))}</a><span>${unitCount(u).toLocaleString('en')}</span></li>`).join('')}</ul></div>`;
+  }).join('');
   const body = `
 <section class="hero">
   <h1>TV channel logos</h1>
@@ -312,8 +346,8 @@ const sitemap = [];
   <p class="none" hidden>No logos match that. <a href="${REQUEST_FORM}" rel="noopener">Request it</a> and it may be added.</p>
 </section>
 <section id="countries" class="dir">
-  <h2>Browse by country</h2>
-  <ul class="dir-list">${dir}</ul>
+  <h2>Browse by region and country</h2>
+  ${dir}
 </section>`;
   write('index.html', page({
     title: 'TV Logos – free TV channel logos (PNG) for IPTV, Plex and Jellyfin',
@@ -410,6 +444,28 @@ ${near.length ? `<section class="near"><h2>More ${esc(leaf)} logos</h2><ul class
     }));
     sitemap.push({ loc: logoUrl(l), pri: '0.5', img: direct });
   });
+}
+
+// ---------------------------------------------------------------- region pages
+
+for (const [c, name] of CONTINENTS) {
+  const units = unitsIn(c);
+  if (!units.length) continue;
+  const n = units.reduce((s, u) => s + unitCount(u), 0);
+  const items = [{ name: 'Home', href: '/' }, { name, href: regionUrl(c) }];
+  const sections = units.map(u => {
+    const list = unitLogos(u);
+    const label = unitLabel(u);
+    return `<section class="region-unit"><h2><a href="${folderUrl(u)}">${esc(label)}</a> <span class="small">${list.length.toLocaleString('en')} logos</span></h2><ul class="grid">${list.slice(0, 12).map(l => card(l)).join('')}</ul>${list.length > 12 ? `<p><a class="btn btn-alt" href="${folderUrl(u)}">All ${list.length.toLocaleString('en')} ${esc(label)} logos</a></p>` : ''}</section>`;
+  }).join('');
+  write(`region/${c}/index.html`, page({
+    title: `${name} TV channel logos – TV Logos`,
+    description: `${n.toLocaleString('en')} TV channel logos from ${name}, as transparent PNGs for dark backgrounds with direct links for IPTV, Plex and Jellyfin.`,
+    canonical: regionUrl(c),
+    body: `${crumbs(items)}<h1>${esc(name)} TV channel logos</h1><p class="lede">${n.toLocaleString('en')} logos in ${units.length} ${units.length === 1 ? 'group' : 'countries and groups'}.</p><ul class="chips">${units.map(u => `<li><a href="${folderUrl(u)}">${esc(unitLabel(u))} <span>${unitCount(u)}</span></a></li>`).join('')}</ul>${sections}`,
+    jsonld: [crumbsLd(items), { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${name} TV channel logos`, url: SITE + regionUrl(c), numberOfItems: n }],
+  }));
+  sitemap.push({ loc: regionUrl(c), pri: '0.9' });
 }
 
 // ---------------------------------------------------------------- text pages

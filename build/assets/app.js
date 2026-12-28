@@ -116,7 +116,7 @@
     if (loading) return loading;
     loading = fetch(body.dataset.search).then(function (r) { return r.json(); }).then(function (d) {
       var folders = d.f.map(function (f) {
-        var t = norm(f[0].replace(/\//g, ' ') + ' ' + f[1]).split(' ');
+        var t = norm(f[0].replace(/\//g, ' ') + ' ' + f[1] + ' ' + (f[2] || '')).split(' ');
         return { path: f[0], name: f[1], t: t, c: t.join('') };
       });
       index = d.l.map(function (x) {

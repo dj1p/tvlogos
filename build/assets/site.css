@@ -127,3 +127,11 @@ pre{ background:var(--panel); border:1px solid var(--line); border-radius:var(--
 
 [hidden]{ display:none !important; }
 .prose{ padding-top:24px; }
+
+/* directory grouped by continent */
+.dir-group{ margin-bottom:26px; }
+.dir-group h3{ font-size:16px; margin:0 0 8px; display:flex; gap:8px; align-items:baseline; }
+.dir-group h3 a{ text-decoration:none; }
+.dir-group h3 span{ color:var(--muted); font-weight:400; font-size:13px; }
+.region-unit h2{ display:flex; gap:10px; align-items:baseline; }
+.region-unit h2 a{ text-decoration:none; }
