@@ -2,10 +2,6 @@
 
 Here you will find free tv logos from around the world in good high-res quality and suitable for dark backgrounds.
 
-## 💛 Support me to continue this project
-
-If you want to support me continuing the work, you can donate by clicking the donate button. Creating the logos and maintaining them and the GitHub takes quite the time and I would like to put in more work on this project so any donation helps!
-
 ## 📝 Logo request
 
 [CLICK HERE](https://forms.gle/BVjAKFXwSCuWhpYi7) to go to a form request page where you can request a logo.
@@ -101,9 +97,7 @@ The logos are adjusted to work on a dark background. Some of them are not suitab
 
 ## I will regularly add new channel logos, you can also message me and request logos
 
-If you want to support me continuing the work, you can donate by clicking the donate button: Donaters can jump in line and request missing logos for me to do as soon as I can.
-
-* Donators get a channel logo request. I also take requests for custom logos or logos for a light background.
+* I also take requests for custom logos or logos for a light background.
 
 * The goal of this project is to give people better access to logos in good quality and to meet the design requirements of the designers/owners of the logos and supply the increasing demand for better quality experience.
 
@@ -112,8 +106,6 @@ If you want to support me continuing the work, you can donate by clicking the do
 * The logos are 512px in width. Please contact me if you need a specific logo in a specific resolution.
 
 * I also provide logos for US local networks that can be hard to find.
-
-* For a donation I can create a hard-to-find logo or skip the queue for a specific country/network of your own choice and provide the logo's in high quality, contact me for more info.
 
 * The list is free for personal use. Please reference my work for any re-distribution. It's forbidden to sell the logos to 3rd party or use them in any illegitimate way. I do not take responsibility for what you do with the logos.
 
