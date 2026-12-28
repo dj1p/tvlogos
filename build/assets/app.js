@@ -122,7 +122,8 @@
       index = d.l.map(function (x) {
         var k = norm(x[0] + ' ' + x[2]);
         var t = k.split(' ').filter(Boolean);
-        return { name: x[0], f: folders[x[1]], file: x[2], slug: x[3], thumb: x[4], k: norm(x[0]), t: t, c: t.join('') };
+        var kw = x[5] ? norm(x[5]).split(' ') : null;
+        return { name: x[0], f: folders[x[1]], file: x[2], slug: x[3], thumb: x[4], k: norm(x[0]), t: t, c: t.join(''), kw: kw && { t: kw, c: kw.join('') } };
       });
       return index;
     });
@@ -141,6 +142,7 @@
         if (s) { nameHits++; total += s; continue; }
         s = scoreTokens(words[j], L.f.t, L.f.c);
         if (s >= 85) { total += 30; continue; }
+        if (L.kw && scoreTokens(words[j], L.kw.t, L.kw.c) >= 85) { total += 30; continue; }
         ok = false; break;
       }
       if (!ok || !nameHits) continue;

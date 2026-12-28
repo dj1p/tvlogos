@@ -53,7 +53,7 @@ const folderName = folder => folder.split('/').map(placeName).join(' › ');
 const leafName = folder => placeName(folder.split('/').pop());
 
 // Words that should be capitals when a file name is all lower case.
-const UPPER = new Set(('tv hd uhd sd fhd 4k 8k bbc itv cnn abc nbc cbs hbo mtv vh1 espn cnbc msnbc amc tnt tbs usa pbs nhk rai zdf ard rtl dr nrk svt sf cw bet cmt ifc ion qvc hsn sbs kbs mbc tvn ocn jtbc rts rtp sic tvi tf1 m6 w9 c8 ntv ct hrt rtv tvp rtk bfm lci tmc nhl nfl nba mlb ufc wwe dazn ssc osn ptv gtv fx fxx bt uk us eu au nz ca de fr es it nl no se dk fi ch at be pl pt gr tr th my ph sg hk id vn jp kr cn ru ua br ar mx cl co pe za ae sa eg ng ie il lb lt lu mt rs ro sk si cz hr hu bg al az is ndr wdr mdr swr hr br3 rbb srf orf atv mgm epix tlc hgtv diy fyi tvo cbc ctv cp24 tsn rds dmax ard3sat').split(' '));
+const UPPER = new Set(('epl axn rt kix gmm mcot nbt tnn tpbs pptv cctv dltv tv hd uhd sd fhd 4k 8k bbc itv cnn abc nbc cbs hbo mtv vh1 espn cnbc msnbc amc tnt tbs usa pbs nhk rai zdf ard rtl dr nrk svt sf cw bet cmt ifc ion qvc hsn sbs kbs mbc tvn ocn jtbc rts rtp sic tvi tf1 m6 w9 c8 ntv ct hrt rtv tvp rtk bfm lci tmc nhl nfl nba mlb ufc wwe dazn ssc osn ptv gtv fx fxx bt uk us eu au nz ca de fr es it nl no se dk fi ch at be pl pt gr tr th my ph sg hk id vn jp kr cn ru ua br ar mx cl co pe za ae sa eg ng ie il lb lt lu mt rs ro sk si cz hr hu bg al az is ndr wdr mdr swr hr br3 rbb srf orf atv mgm epix tlc hgtv diy fyi tvo cbc ctv cp24 tsn rds dmax ard3sat').split(' '));
 const VOWEL = /[aeiouyæøåäöü]/i;
 
 function niceWord(w) {
@@ -82,13 +82,50 @@ function folderCodes(files) {
   return new Set(Object.entries(seen).filter(([, c]) => c / n >= 0.3).map(([k]) => k));
 }
 
+// Words used to split run-together names such as "truemoviehits" or "skysportfootball".
+const VOCAB = new Set(('true movie movies hits hit fox action sport sports sky news family life film films flim asia asian thai series music sci science wild premium cartoon cartoons network discovery history golf food channel kids junior earth lifestyle crime plus one gold cinema classic classics chinese legend main event mix arena cricket football epl racing races drama reality comedy central world international play spark jump inside select shopping explorer exp nat geo people national geographic animal planet kingdom show amazing baby tv hd fhd uhd sd star jr nick disney xd cnn bbc hbo cbs nbc abc espn bein mtv live asia china india zee news24 business money mono club love home channel8 travel nature adventure tennis fight fighting boxing wrestling motor vision speed car cars auto boat boats horse fishing hunting outdoor extreme entertainment ent edge hits global prime max select signature fam en eng english thai th south north east west city local tele radio mutv lfc premier league champions major minor bloomberg warner paramount cinemax edge kbs cctv rtl mcot mono gmm workpoint thairath tsport tfilm france deutsche welle celestial phoenix info euro fashion iconcerts concerts doo bt skynet xzyte').split(' '));
+function splitRun(w) {
+  const s = w.toLowerCase();
+  if (s.length < 6 || !/^[a-z0-9]+$/.test(s)) return null;
+  const best = new Array(s.length + 1).fill(null); best[0] = [];
+  for (let i = 0; i < s.length; i++) {
+    if (!best[i]) continue;
+    for (let j = i + 1; j <= s.length; j++) {
+      const piece = s.slice(i, j);
+      const ok = (piece.length >= 2 && VOCAB.has(piece)) || /^\d+$/.test(piece);
+      if (ok && (!best[j] || best[j].length > best[i].length + 1)) best[j] = [...best[i], piece];
+    }
+  }
+  return best[s.length] && best[s.length].length > 1 ? best[s.length] : null;
+}
+const VARIANT = { hz: '(horizontal)', alt: '(alternative)', flat: '(flat)', icon: '(icon)', custom: '(custom)', bk: '(backup)', bkp: '(backup)', bkp1: '(backup)', old: '(old)', stacked: '(stacked)', light: '(light)', dark: '(dark)', white: '(white)', black: '(black)' };
+const DROP = new Set(['logo', 'crop', 'text', 'final', 'png']);
+
 function displayName(file, codes) {
   let t = file.replace(IMAGE_EXT, '').split(/[-_ ]+/).filter(Boolean);
   while (t.length > 1 && codes.has(t[t.length - 1].toLowerCase())) t = t.slice(0, -1);
   while (t.length > 1 && codes.has(t[0].toLowerCase())) t = t.slice(1);
+  if (t.length > 1) t = t.filter(w => !DROP.has(w.toLowerCase()));
+  const tail = [];
+  while (t.length > 1 && VARIANT[t[t.length - 1].toLowerCase()]) tail.unshift(VARIANT[t.pop().toLowerCase()]);
+  if (t.length > 1 && /^(hd|sd|fhd|uhd)$/i.test(t[0])) t.push(t.shift().toUpperCase());
   const authored = /[A-Z]/.test(t.join(''));
-  return t.map(w => (authored && /[A-Z]/.test(w) ? w : niceWord(w))).join(' ');
+  const out = [];
+  for (const w of t) {
+    const parts = !authored || w === w.toLowerCase() ? splitRun(w) : null;
+    if (parts) out.push(...parts.map(niceWord));
+    else out.push(authored && /[A-Z]/.test(w) ? w : niceWord(w));
+  }
+  return [...out, ...[...new Set(tail)]].join(' ');
 }
+
+// Extra search words for broadcasters that people know by origin country.
+const BRAND_WORDS = { dr: 'denmark danish', svt: 'sweden swedish', yle: 'finland finnish', nrk: 'norway norwegian', zdf: 'germany german', ard: 'germany german', rai: 'italy italian', trt: 'turkey turkish', tvp: 'poland polish', zee: 'india indian', bbc: 'uk british', itv: 'uk british', rtl: 'germany', tv4: 'sweden', mcot: 'thailand', dltv: 'thailand education', nhk: 'japan japanese', kbs: 'korea korean', cctv: 'china chinese', tvb: 'hong kong' };
+function brandWords(name) {
+  const w = name.toLowerCase().split(/[^a-z0-9]+/);
+  return [...new Set(w.flatMap(x => (BRAND_WORDS[x] || BRAND_WORDS[x.replace(/\d+$/, '')] || '').split(' ')).filter(Boolean))].join(' ');
+}
+const OVERRIDES = JSON.parse(fs.readFileSync(path.join(ROOT, 'build/names.json'), 'utf8'));
 
 // Width/height straight from the file header; no image library needed.
 function imageSize(file) {
@@ -125,7 +162,7 @@ function walk(dir) {
   if (files.length) {
     const codes = folderCodes(files);
     const used = new Set();
-    const list = files.sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).map(file => {
+    const list = files.filter(file => !(OVERRIDES[`${folder}/${file}`] || {}).hidden).sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })).map(file => {
       const full = path.join(dir, file);
       const stem = file.replace(IMAGE_EXT, '');
       let slug = slugify(stem), k = 2;
@@ -133,7 +170,7 @@ function walk(dir) {
       used.add(slug);
       const size = imageSize(full);
       return {
-        file, folder, slug, name: displayName(file, codes),
+        file, folder, slug, ...(() => { const o = OVERRIDES[`${folder}/${file}`] || {}; const name = o.name || displayName(file, codes); return { name, keywords: [o.keywords || '', brandWords(name)].join(' ').trim() }; })(),
         path: `/countries/${folder}/${file}`,
         thumb: `/thumbs/${folder}/${stem}.webp`,
         hasThumb: fs.existsSync(path.join(ROOT, 'thumbs', folder, stem + '.webp')),
@@ -174,7 +211,7 @@ const folderList = [...folders.keys()];
 const fIndex = new Map(folderList.map((f, i) => [f, i]));
 const searchIndex = JSON.stringify({
   f: folderList.map(f => [f, folderName(f)]),
-  l: allLogos.map(l => [l.name, fIndex.get(l.folder), l.file, l.slug, l.hasThumb ? 1 : 0]),
+  l: allLogos.map(l => l.keywords ? [l.name, fIndex.get(l.folder), l.file, l.slug, l.hasThumb ? 1 : 0, l.keywords] : [l.name, fIndex.get(l.folder), l.file, l.slug, l.hasThumb ? 1 : 0]),
 });
 const searchFile = `/assets/search.${hash(searchIndex)}.json`;
 write(searchFile, searchIndex);
